@@ -18,7 +18,7 @@ Einrichtung von Debian 13 (trixie) auf der HP Z440 mit Quadro K2200, für reinen
 ```sh
 sudo apt install -y curl
 curl -fsSLO https://raw.githubusercontent.com/buehlmanndev/z440-debian-setup/main/setup.sh
-sudo bash setup.sh     # fragt RDP-Benutzer und -Passwort ab
+sudo bash setup.sh     # fragt zuerst RDP-Benutzer und -Passwort ab
 sudo reboot
 ```
 
@@ -43,7 +43,7 @@ Das Skript richtet ein:
 - gnome-remote-desktop im Modus Remote Login
 - Ruhezustand aus
 
-Das Skript darf mehrfach laufen. Das Log liegt unter `/var/log/z440-setup.log`.
+Das Skript darf mehrfach laufen.
 
 ## 3. Verbinden
 
@@ -60,5 +60,3 @@ RDP-Passwort ändern:
 ```sh
 sudo grdctl --system rdp set-credentials <benutzer> <passwort>
 ```
-
-Ohne proprietären Treiber: `sudo bash setup.sh --skip-nvidia`. Dann bleibt nouveau aktiv, es gibt keine Hardware-Kodierung, und die GNOME-Sitzung kann einfrieren.
