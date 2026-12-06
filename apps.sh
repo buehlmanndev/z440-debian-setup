@@ -30,9 +30,11 @@ usermod -aG docker "$U"   # docker ohne sudo (Gruppe docker = root-gleichwertig)
 # IntelliJ IDEA nach /opt/idea, gehört dem Benutzer, damit die IDE sich selbst aktualisiert
 if [[ ! -d /opt/idea ]]; then
   curl -fL -o "$T/idea.tar.gz" "https://data.services.jetbrains.com/products/download?code=IIU&platform=linux"
-  mkdir /opt/idea
-  tar -xzf "$T/idea.tar.gz" -C /opt/idea --strip-components=1
-  chown -R "$U": /opt/idea
+  # erst vollständig entpacken, dann umbenennen: kein halbes /opt/idea bei Abbruch
+  rm -rf /opt/.idea-tmp && mkdir /opt/.idea-tmp
+  tar -xzf "$T/idea.tar.gz" -C /opt/.idea-tmp --strip-components=1
+  chown -R "$U": /opt/.idea-tmp
+  mv /opt/.idea-tmp /opt/idea
 fi
 IDEA=/opt/idea/bin/idea; [[ -x $IDEA ]] || IDEA=/opt/idea/bin/idea.sh
 cat > /usr/share/applications/jetbrains-idea.desktop <<EOF
