@@ -37,7 +37,7 @@ sudo bash check.sh
 
 Das Skript richtet ein:
 
-- APT-Quellen über init7, inklusive `contrib` und `non-free`
+- APT-Quellen: `contrib` und `non-free` ergänzen. Der Spiegel aus dem Installer (init7) bleibt.
 - NVIDIA-Treiber aus trixie (550er-Zweig, unterstützt Maxwell) und NVENC
 - GDM mit Wayland
 - gnome-remote-desktop im Modus Remote Login

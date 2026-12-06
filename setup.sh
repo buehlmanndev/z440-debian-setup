@@ -2,7 +2,7 @@
 # z440-debian-setup: richtet eine frische Debian-13-Installation (trixie) auf der
 # HP Z440 mit Quadro K2200 (GM107, Maxwell) für reinen Fernzugriff ein.
 #
-#   - APT-Quellen: alles über mirror.init7.net, inkl. contrib/non-free
+#   - APT-Quellen: contrib/non-free ergänzen (Spiegel vom Installer bleibt, z. B. init7)
 #   - NVIDIA-Treiber aus trixie (550er-Zweig, unterstützt Maxwell); kein Pinning,
 #     Debian stable wechselt nur auf Zweige, die die Hardware weiter unterstützen
 #   - NVENC/CUDA-Bibliotheken für Hardware-Kodierung in gnome-remote-desktop
@@ -133,14 +133,41 @@ EOF
 command -v dconf >/dev/null && dconf update || warn "dconf fehlt, Benutzer-Defaults werden nach Installation von dconf-cli aktiv"
 
 # ---------------------------------------------------------------------------
-step "APT-Quellen auf init7 (main contrib non-free non-free-firmware)"
-if [[ -s /etc/apt/sources.list ]]; then
-  backup /etc/apt/sources.list
-  : > /etc/apt/sources.list
-fi
-backup /etc/apt/sources.list.d/debian.sources
-cat > /etc/apt/sources.list.d/debian.sources <<EOF
-# Verwaltet von z440-setup
+step "APT-Quellen: contrib und non-free ergänzen"
+# Vorhandene Einträge (vom Installer, z. B. mirror.init7.net) bleiben unverändert,
+# es werden nur fehlende Komponenten an aktive Debian-Zeilen angehängt.
+add_components() {
+  local f=$1
+  backup "$f"
+  awk '
+    function add(line,   c, n, i, comps) {
+      n = split("main contrib non-free non-free-firmware", comps, " ")
+      for (i = 1; i <= n; i++) {
+        c = comps[i]
+        if (line !~ ("(^|[[:space:]])" c "([[:space:]]|$)")) line = line " " c
+      }
+      return line
+    }
+    /^[[:space:]]*deb(-src)?[[:space:]]/ && / main([[:space:]]|$)/ { print add($0); next }
+    /^Components:/ && / main([[:space:]]|$)/                       { print add($0); next }
+    { print }
+  ' "$f" > "$f.z440.tmp"
+  cat "$f.z440.tmp" > "$f"
+  rm -f "$f.z440.tmp"
+}
+shopt -s nullglob
+for f in /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do
+  [[ -s $f ]] && add_components "$f"
+done
+shopt -u nullglob
+
+# Nur falls gar keine trixie-Quelle aktiv ist (z. B. Installation ohne Netz-Spiegel):
+# init7 als Standard eintragen.
+if ! grep -qsE '^[[:space:]]*(deb[[:space:]].*[[:space:]]trixie([[:space:]]|$)|Suites:.*(^|[[:space:]])trixie([[:space:]]|$))' \
+     /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; then
+  warn "Keine trixie-Quelle gefunden, trage ${MIRROR} ein."
+  cat > /etc/apt/sources.list.d/debian.sources <<EOF
+# Angelegt von z440-setup
 Types: deb
 URIs: ${MIRROR}/debian/
 Suites: trixie trixie-updates
@@ -148,11 +175,13 @@ Components: main contrib non-free non-free-firmware
 Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
 
 Types: deb
-URIs: ${MIRROR}/debian-security/
+URIs: http://security.debian.org/debian-security/
 Suites: trixie-security
 Components: main contrib non-free non-free-firmware
 Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
 EOF
+fi
+grep -hsE '^[[:space:]]*deb|^(URIs|Suites|Components):' /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources || true
 
 # Früher gesetztes Pinning entfernen: es würde Sicherheitsupdates bei einem
 # Zweigwechsel in trixie (z. B. 550 -> 580) blockieren. check.sh warnt stattdessen.
