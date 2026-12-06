@@ -18,7 +18,7 @@ Einrichtung von Debian 13 (trixie) auf der HP Z440 mit Quadro K2200, für reinen
 ```sh
 sudo apt install -y curl
 curl -fsSLO https://raw.githubusercontent.com/buehlmanndev/z440-debian-setup/main/setup.sh
-sudo bash setup.sh     # fragt zuerst RDP-Benutzer und -Passwort ab
+sudo bash setup.sh     # zeigt am Ende RDP-Benutzer und Zufallspasswort
 sudo reboot
 ```
 
@@ -53,7 +53,7 @@ Mit einem RDP-Client auf `<ip>:3389` verbinden:
 - macOS: Windows App
 - Linux: Remmina
 
-Zuerst kommt die RDP-Anmeldung aus dem Setup, danach der normale GDM-Login. Beim ersten Verbinden den TLS-Fingerprint mit der Ausgabe des Setups vergleichen.
+Zuerst kommt die RDP-Anmeldung (dein Benutzer, Passwort aus der Setup-Ausgabe bzw. `sudo cat /root/rdp-password`), danach der normale GDM-Login. Beim ersten Verbinden den TLS-Fingerprint mit der Ausgabe des Setups vergleichen.
 
 RDP-Passwort ändern:
 

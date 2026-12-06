@@ -5,9 +5,10 @@
 set -euo pipefail
 [[ $EUID -eq 0 ]] || { echo "Bitte mit sudo ausführen." >&2; exit 1; }
 
-read -r -p "RDP-Benutzer [${SUDO_USER:-}]: " RDP_USER
-RDP_USER=${RDP_USER:-${SUDO_USER:-}}
-read -r -s -p "RDP-Passwort: " RDP_PASSWORD; echo
+# RDP-Login: aufrufender Benutzer mit Zufallspasswort (bleibt bei erneutem Lauf gleich)
+RDP_USER=${SUDO_USER:?Bitte als normaler Benutzer mit sudo aufrufen}
+PW=/root/rdp-password
+[[ -s $PW ]] || (umask 077; openssl rand -base64 18 | tr -d '/+=' > "$PW")
 
 # Ruhezustand aus (zuerst, damit die Maschine während apt wach bleibt)
 systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target
@@ -20,7 +21,7 @@ DEBIAN_FRONTEND=noninteractive apt-get -y full-upgrade
 # NVIDIA 550 (Maxwell) mit NVENC; suspend-common + Optionen braucht GDM für Wayland
 DEBIAN_FRONTEND=noninteractive apt-get -y install \
   linux-headers-amd64 nvidia-driver nvidia-smi nvidia-suspend-common \
-  nvidia-vulkan-icd libcuda1 libnvidia-encode1 openssl
+  nvidia-vulkan-icd libcuda1 libnvidia-encode1
 cat > /etc/modprobe.d/z440-nvidia.conf <<'EOF'
 options nvidia NVreg_PreserveVideoMemoryAllocations=1 NVreg_TemporaryFilePath=/var/tmp
 options nvidia-current NVreg_PreserveVideoMemoryAllocations=1 NVreg_TemporaryFilePath=/var/tmp
@@ -44,10 +45,11 @@ if [[ ! -s $D/rdp-tls.crt ]]; then
 fi
 grdctl --system rdp set-tls-key "$D/rdp-tls.key"
 grdctl --system rdp set-tls-cert "$D/rdp-tls.crt"
-grdctl --system rdp set-credentials "$RDP_USER" "$RDP_PASSWORD"
+grdctl --system rdp set-credentials "$RDP_USER" "$(cat "$PW")"
 grdctl --system rdp enable
 systemctl enable gnome-remote-desktop
 
 echo
 openssl x509 -in "$D/rdp-tls.crt" -noout -fingerprint -sha256
-echo "Fertig. Jetzt: sudo reboot  -  danach RDP auf $(hostname -I | awk '{print $1}'):3389"
+echo "RDP: $(hostname -I | awk '{print $1}'):3389  Benutzer: $RDP_USER  Passwort: $(cat "$PW")"
+echo "Passwort steht auch in $PW. Fertig - jetzt: sudo reboot"
