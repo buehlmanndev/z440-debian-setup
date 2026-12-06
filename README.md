@@ -75,6 +75,7 @@ Installiert für den aufrufenden Benutzer:
 - Docker Engine und Docker Compose aus dem offiziellen Docker-Repo, Benutzer in Gruppe `docker`
 - IntelliJ IDEA in `/opt/idea` (aktualisiert sich selbst)
 - Claude Code (`claude`) und opencode (`opencode`)
+- BMAD-Method: Node.js 24 (NodeSource) und uv. BMAD selbst gehört ins Projekt: `cd <projekt> && bmad-init`, danach im Agenten `bmad setup`
 - Dock wie bei Ubuntu: links, immer sichtbar, mit festen Favoriten und allen offenen Programmen
 
 Danach ab- und wieder anmelden bzw. RDP neu verbinden.

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Nach setup.sh + Neustart: Arbeitsumgebung für den aufrufenden Benutzer.
 # git (fragt nach Name/E-Mail), GitHub CLI, Google Chrome, Visual Studio Code, Docker + Compose,
-# IntelliJ IDEA, Claude Code, opencode und
+# IntelliJ IDEA, Claude Code, opencode, BMAD-Method (Node.js 24, uv, bmad-init) und
 # ein Dock wie bei Ubuntu (links, immer sichtbar, Favoriten + offene Programme).
 # Aufruf: sudo bash apps.sh
 set -euo pipefail
@@ -28,7 +28,7 @@ echo "code code/add-microsoft-repo boolean true" | debconf-set-selections
 curl -fL -o "$T/code.deb" "https://update.code.visualstudio.com/latest/linux-deb-x64/stable"
 apt-get -y install "$T/chrome.deb" "$T/code.deb"
 
-# Docker Engine + Compose und GitHub CLI aus den offiziellen Repos (aktueller als Debian)
+# Docker Engine + Compose, GitHub CLI und Node.js 24 aus den offiziellen Repos (aktueller als Debian)
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc
 echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian trixie stable" \
@@ -37,8 +37,11 @@ curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg -o /etc
 chmod 644 /etc/apt/keyrings/githubcli.gpg
 echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/githubcli.gpg] https://cli.github.com/packages stable main" \
   > /etc/apt/sources.list.d/github-cli.list
+curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key -o /etc/apt/keyrings/nodesource.asc
+echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/nodesource.asc] https://deb.nodesource.com/node_24.x nodistro main" \
+  > /etc/apt/sources.list.d/nodesource.list
 apt-get update
-apt-get -y install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin gh
+apt-get -y install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin gh nodejs
 usermod -aG docker "$U"   # docker ohne sudo (Gruppe docker = root-gleichwertig)
 
 # IntelliJ IDEA nach /opt/idea, gehört dem Benutzer, damit die IDE sich selbst aktualisiert
@@ -72,6 +75,17 @@ grep -qx -- '-Dsun.java2d.vulkan=false' "$CFG/idea64.vmoptions" || echo '-Dsun.j
 sudo -u "$U" -H bash -c 'curl -fsSL https://claude.ai/install.sh | bash'
 sudo -u "$U" -H bash -c 'curl -fsSL https://opencode.ai/install | bash'
 
+# BMAD-Method: wird pro Projekt installiert (v7 kennt keine globale Installation).
+# uv braucht BMAD für seine Hilfsskripte; bmad-init installiert ins aktuelle Projekt.
+sudo -u "$U" -H env UV_NO_MODIFY_PATH=1 sh -c 'curl -LsSf https://astral.sh/uv/install.sh | sh'
+cat > /usr/local/bin/bmad-init <<'EOF'
+#!/bin/sh
+# BMAD-Method im aktuellen Projekt für Claude Code und opencode installieren,
+# danach im Agenten "bmad setup" ausführen. Weitere Optionen: bmad-init --help
+exec npx -y bmad-method@latest install -t claude-code,opencode -y --no-telemetry "$@"
+EOF
+chmod 755 /usr/local/bin/bmad-init
+
 # Dock wie bei Ubuntu als System-Standard (der Benutzer kann es später anpassen)
 mkdir -p /etc/dconf/profile /etc/dconf/db/local.d
 printf 'user-db:user\nsystem-db:local\n' > /etc/dconf/profile/user
@@ -91,3 +105,4 @@ dconf update
 echo "Fertig. Ab- und wieder anmelden (bzw. RDP neu verbinden), dann ist das Dock aktiv."
 echo "Claude: 'claude', opencode: 'opencode', Docker: 'docker compose' (nach neuer Anmeldung ohne sudo)."
 echo "GitHub CLI anmelden: gh auth login"
+echo "BMAD in einem Projekt: cd <projekt> && bmad-init, dann im Agenten 'bmad setup'."
