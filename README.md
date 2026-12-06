@@ -60,3 +60,19 @@ RDP-Passwort ändern:
 ```sh
 sudo grdctl --system rdp set-credentials <benutzer> <passwort>
 ```
+
+## 4. Arbeitsumgebung (nach dem Neustart)
+
+```sh
+curl -fsSLO https://raw.githubusercontent.com/buehlmanndev/z440-debian-setup/main/apps.sh
+sudo bash apps.sh
+```
+
+Installiert für den aufrufenden Benutzer:
+
+- Google Chrome und Visual Studio Code (offizielle .deb, Updates über `apt`)
+- IntelliJ IDEA in `/opt/idea` (aktualisiert sich selbst)
+- Claude Code (`claude`) und opencode (`opencode`)
+- Dock wie bei Ubuntu: links, immer sichtbar, mit festen Favoriten und allen offenen Programmen
+
+Danach ab- und wieder anmelden bzw. RDP neu verbinden.

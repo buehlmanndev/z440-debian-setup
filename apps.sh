@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Nach setup.sh + Neustart: Arbeitsumgebung für den aufrufenden Benutzer.
+# Google Chrome, Visual Studio Code, IntelliJ IDEA, Claude Code, opencode und
+# ein Dock wie bei Ubuntu (links, immer sichtbar, Favoriten + offene Programme).
+# Aufruf: sudo bash apps.sh
+set -euo pipefail
+[[ $EUID -eq 0 ]] || { echo "Bitte mit sudo ausführen." >&2; exit 1; }
+U=${SUDO_USER:?Bitte als normaler Benutzer mit sudo aufrufen}
+export DEBIAN_FRONTEND=noninteractive
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+
+apt-get update
+apt-get -y install curl gnome-shell-extension-dashtodock
+
+# Chrome und VS Code: offizielle .deb, tragen ihre APT-Quelle für Updates selbst ein
+curl -fL -o "$T/chrome.deb" https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
+echo "code code/add-microsoft-repo boolean true" | debconf-set-selections
+curl -fL -o "$T/code.deb" "https://update.code.visualstudio.com/latest/linux-deb-x64/stable"
+apt-get -y install "$T/chrome.deb" "$T/code.deb"
+
+# IntelliJ IDEA nach /opt/idea, gehört dem Benutzer, damit die IDE sich selbst aktualisiert
+if [[ ! -d /opt/idea ]]; then
+  curl -fL -o "$T/idea.tar.gz" "https://data.services.jetbrains.com/products/download?code=IIU&platform=linux"
+  mkdir /opt/idea
+  tar -xzf "$T/idea.tar.gz" -C /opt/idea --strip-components=1
+  chown -R "$U": /opt/idea
+fi
+IDEA=/opt/idea/bin/idea; [[ -x $IDEA ]] || IDEA=/opt/idea/bin/idea.sh
+cat > /usr/share/applications/jetbrains-idea.desktop <<EOF
+[Desktop Entry]
+Type=Application
+Name=IntelliJ IDEA
+Icon=/opt/idea/bin/idea.svg
+Exec=$IDEA %u
+Categories=Development;IDE;
+Terminal=false
+StartupWMClass=jetbrains-idea
+EOF
+ln -sf "$IDEA" /usr/local/bin/idea
+
+# Claude Code und opencode: offizielle Installer, pro Benutzer
+sudo -u "$U" -H bash -c 'curl -fsSL https://claude.ai/install.sh | bash'
+sudo -u "$U" -H bash -c 'curl -fsSL https://opencode.ai/install | bash'
+
+# Dock wie bei Ubuntu als System-Standard (der Benutzer kann es später anpassen)
+mkdir -p /etc/dconf/profile /etc/dconf/db/local.d
+printf 'user-db:user\nsystem-db:local\n' > /etc/dconf/profile/user
+cat > /etc/dconf/db/local.d/00-dock <<'EOF'
+[org/gnome/shell]
+enabled-extensions=['dash-to-dock@micxgx.gmail.com']
+favorite-apps=['google-chrome.desktop', 'code.desktop', 'jetbrains-idea.desktop', 'org.gnome.Terminal.desktop', 'org.gnome.Nautilus.desktop']
+
+[org/gnome/shell/extensions/dash-to-dock]
+dock-position='LEFT'
+dock-fixed=true
+extend-height=true
+show-running=true
+EOF
+dconf update
+
+echo "Fertig. Ab- und wieder anmelden (bzw. RDP neu verbinden), dann ist das Dock aktiv."
+echo "Claude: 'claude', opencode: 'opencode' im Terminal (neues Terminal öffnen)."
