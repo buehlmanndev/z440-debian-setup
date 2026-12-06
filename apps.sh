@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Nach setup.sh + Neustart: Arbeitsumgebung für den aufrufenden Benutzer.
 # git (fragt nach Name/E-Mail), GitHub CLI, Google Chrome, Visual Studio Code, Docker + Compose,
-# IntelliJ IDEA, Claude Code, opencode, BMAD-Method (Node.js 24, uv, bmad-init) und
+# IntelliJ IDEA, Claude Code, opencode, Node.js 24, uv und
 # ein Dock wie bei Ubuntu (links, immer sichtbar, Favoriten + offene Programme).
 # Aufruf: sudo bash apps.sh
 set -euo pipefail
@@ -75,16 +75,8 @@ grep -qx -- '-Dsun.java2d.vulkan=false' "$CFG/idea64.vmoptions" || echo '-Dsun.j
 sudo -u "$U" -H bash -c 'curl -fsSL https://claude.ai/install.sh | bash'
 sudo -u "$U" -H bash -c 'curl -fsSL https://opencode.ai/install | bash'
 
-# BMAD-Method: wird pro Projekt installiert (v7 kennt keine globale Installation).
-# uv braucht BMAD für seine Hilfsskripte; bmad-init installiert ins aktuelle Projekt.
+# uv (Python-Paket- und Projektverwaltung), u. a. für die Hilfsskripte der BMAD-Method
 sudo -u "$U" -H env UV_NO_MODIFY_PATH=1 sh -c 'curl -LsSf https://astral.sh/uv/install.sh | sh'
-cat > /usr/local/bin/bmad-init <<'EOF'
-#!/bin/sh
-# BMAD-Method im aktuellen Projekt für Claude Code und opencode installieren,
-# danach im Agenten "bmad setup" ausführen. Weitere Optionen: bmad-init --help
-exec npx -y bmad-method@latest install -t claude-code,opencode -y --no-telemetry "$@"
-EOF
-chmod 755 /usr/local/bin/bmad-init
 
 # Dock wie bei Ubuntu als System-Standard (der Benutzer kann es später anpassen)
 mkdir -p /etc/dconf/profile /etc/dconf/db/local.d
@@ -105,4 +97,3 @@ dconf update
 echo "Fertig. Ab- und wieder anmelden (bzw. RDP neu verbinden), dann ist das Dock aktiv."
 echo "Claude: 'claude', opencode: 'opencode', Docker: 'docker compose' (nach neuer Anmeldung ohne sudo)."
 echo "GitHub CLI anmelden: gh auth login"
-echo "BMAD in einem Projekt: cd <projekt> && bmad-init, dann im Agenten 'bmad setup'."
