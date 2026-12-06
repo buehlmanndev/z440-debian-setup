@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Nach setup.sh + Neustart: Arbeitsumgebung für den aufrufenden Benutzer.
-# Google Chrome, Visual Studio Code, IntelliJ IDEA, Claude Code, opencode und
+# Google Chrome, Visual Studio Code, Docker + Compose, IntelliJ IDEA, Claude Code, opencode und
 # ein Dock wie bei Ubuntu (links, immer sichtbar, Favoriten + offene Programme).
 # Aufruf: sudo bash apps.sh
 set -euo pipefail
@@ -17,6 +17,15 @@ curl -fL -o "$T/chrome.deb" https://dl.google.com/linux/direct/google-chrome-sta
 echo "code code/add-microsoft-repo boolean true" | debconf-set-selections
 curl -fL -o "$T/code.deb" "https://update.code.visualstudio.com/latest/linux-deb-x64/stable"
 apt-get -y install "$T/chrome.deb" "$T/code.deb"
+
+# Docker Engine + Compose aus dem offiziellen Docker-Repo (aktueller als Debian)
+install -m 0755 -d /etc/apt/keyrings
+curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc
+echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian trixie stable" \
+  > /etc/apt/sources.list.d/docker.list
+apt-get update
+apt-get -y install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+usermod -aG docker "$U"   # docker ohne sudo (Gruppe docker = root-gleichwertig)
 
 # IntelliJ IDEA nach /opt/idea, gehört dem Benutzer, damit die IDE sich selbst aktualisiert
 if [[ ! -d /opt/idea ]]; then
@@ -64,4 +73,4 @@ EOF
 dconf update
 
 echo "Fertig. Ab- und wieder anmelden (bzw. RDP neu verbinden), dann ist das Dock aktiv."
-echo "Claude: 'claude', opencode: 'opencode' im Terminal (neues Terminal öffnen)."
+echo "Claude: 'claude', opencode: 'opencode', Docker: 'docker compose' (nach neuer Anmeldung ohne sudo)."
