@@ -37,6 +37,11 @@ Terminal=false
 StartupWMClass=jetbrains-idea
 EOF
 ln -sf "$IDEA" /usr/local/bin/idea
+# Vulkan-Rendering der JetBrains-Runtime stürzt auf der K2200 ab (WLVK_InitSurfaceData)
+CFG=/home/$U/.config/JetBrains/$(grep -oP '"dataDirectoryName":\s*"\K[^"]+' /opt/idea/product-info.json)
+sudo -u "$U" mkdir -p "$CFG"
+sudo -u "$U" touch "$CFG/idea64.vmoptions"
+grep -qx -- '-Dsun.java2d.vulkan=false' "$CFG/idea64.vmoptions" || echo '-Dsun.java2d.vulkan=false' >> "$CFG/idea64.vmoptions"
 
 # Claude Code und opencode: offizielle Installer, pro Benutzer
 sudo -u "$U" -H bash -c 'curl -fsSL https://claude.ai/install.sh | bash'
