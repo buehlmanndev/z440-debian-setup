@@ -108,6 +108,26 @@ fi
 [[ -n $RDP_USER ]] || { echo "RDP_USER fehlt." >&2; exit 1; }
 echo "RDP-Benutzer: $RDP_USER (Passwort ist eine eigene RDP-Anmeldung, danach folgt der normale GDM-Login)"
 
+
+# ---------------------------------------------------------------------------
+step "Ruhezustand abschalten (zuerst, damit die Maschine während apt wach bleibt)"
+systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target
+POWER_KEYS="sleep-inactive-ac-type='nothing'
+sleep-inactive-battery-type='nothing'"
+# Login-Bildschirm (Debian kompiliert diese Datei beim GDM-Start)
+for k in sleep-inactive-ac-type sleep-inactive-battery-type; do
+  ini_set /etc/gdm3/greeter.dconf-defaults org/gnome/settings-daemon/plugins/power "$k" "'nothing'"
+done
+# Benutzersitzungen
+mkdir -p /etc/dconf/profile /etc/dconf/db/local.d
+[[ -e /etc/dconf/profile/user ]] || printf 'user-db:user\nsystem-db:local\n' > /etc/dconf/profile/user
+cat > /etc/dconf/db/local.d/00-z440-power <<EOF
+# Verwaltet von z440-setup
+[org/gnome/settings-daemon/plugins/power]
+$POWER_KEYS
+EOF
+command -v dconf >/dev/null && dconf update || warn "dconf fehlt, Benutzer-Defaults werden nach Installation von dconf-cli aktiv"
+
 # ---------------------------------------------------------------------------
 step "APT-Quellen auf init7 (main contrib non-free non-free-firmware)"
 if [[ -s /etc/apt/sources.list ]]; then
@@ -185,26 +205,6 @@ fi
 # ---------------------------------------------------------------------------
 step "GDM: Wayland erzwingen (Remote Login braucht Wayland)"
 ini_set /etc/gdm3/daemon.conf daemon WaylandEnable true
-
-# ---------------------------------------------------------------------------
-step "Ruhezustand abschalten"
-systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target
-POWER_KEYS="sleep-inactive-ac-type='nothing'
-sleep-inactive-battery-type='nothing'"
-# Login-Bildschirm (Debian kompiliert diese Datei beim GDM-Start)
-for k in sleep-inactive-ac-type sleep-inactive-battery-type; do
-  ini_set /etc/gdm3/greeter.dconf-defaults org/gnome/settings-daemon/plugins/power "$k" "'nothing'"
-done
-# Benutzersitzungen
-mkdir -p /etc/dconf/profile /etc/dconf/db/local.d
-[[ -e /etc/dconf/profile/user ]] || printf 'user-db:user\nsystem-db:local\n' > /etc/dconf/profile/user
-cat > /etc/dconf/db/local.d/00-z440-power <<EOF
-# Verwaltet von z440-setup
-[org/gnome/settings-daemon/plugins/power]
-$POWER_KEYS
-EOF
-dconf update
-
 # ---------------------------------------------------------------------------
 step "gnome-remote-desktop: Remote Login (RDP, Port 3389)"
 GRD_HOME=$(getent passwd gnome-remote-desktop | cut -d: -f6)
