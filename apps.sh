@@ -10,7 +10,7 @@ export DEBIAN_FRONTEND=noninteractive
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 
 apt-get update
-apt-get -y install curl gnome-shell-extension-dashtodock
+apt-get -y install curl git gnome-shell-extension-dashtodock
 
 # Chrome und VS Code: offizielle .deb, tragen ihre APT-Quelle für Updates selbst ein
 curl -fL -o "$T/chrome.deb" https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb

@@ -70,6 +70,7 @@ sudo bash apps.sh
 
 Installiert für den aufrufenden Benutzer:
 
+- git
 - Google Chrome und Visual Studio Code (offizielle .deb, Updates über `apt`)
 - Docker Engine und Docker Compose aus dem offiziellen Docker-Repo, Benutzer in Gruppe `docker`
 - IntelliJ IDEA in `/opt/idea` (aktualisiert sich selbst)
