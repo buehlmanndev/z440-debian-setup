@@ -20,7 +20,19 @@ lsmod | grep -q '^nouveau' && bad "nouveau ist geladen" || ok "nouveau nicht gel
 
 echo "== APT"
 apt-cache policy nvidia-driver | sed -n '2,3p' | sed 's/^ */  [i]    /'
-[[ -e /etc/apt/preferences.d/90-nvidia-pin ]] && ok "NVIDIA-Pinning vorhanden" || bad "NVIDIA-Pinning fehlt"
+cand=$(apt-cache policy nvidia-driver | awk '/Installationskandidat:|Candidate:/{print $2}')
+major=${cand%%.*}
+if [[ $major =~ ^[0-9]+$ && $major -ge 590 ]]; then
+  bad "Angebotener nvidia-driver $cand: ab 590 keine Maxwell-Unterstützung mehr"
+else
+  ok "Angebotener nvidia-driver ${cand:-?} unterstützt Maxwell"
+fi
+if command -v nvidia-detect >/dev/null; then
+  nvidia-detect 2>/dev/null | grep -Eq '^\s*nvidia-driver\s*$' \
+    && ok "nvidia-detect empfiehlt nvidia-driver" \
+    || bad "nvidia-detect empfiehlt ein anderes Paket: $(nvidia-detect 2>/dev/null | grep -E '^\s+nvidia' | xargs)"
+fi
+[[ -e /etc/apt/preferences.d/90-nvidia-pin ]] && bad "Altes NVIDIA-Pinning noch vorhanden (setup.sh erneut ausführen)"
 
 echo "== GDM / Wayland"
 systemctl is-active -q gdm && ok "gdm läuft" || bad "gdm läuft nicht"

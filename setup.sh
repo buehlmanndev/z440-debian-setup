@@ -3,7 +3,8 @@
 # HP Z440 mit Quadro K2200 (GM107, Maxwell) für reinen Fernzugriff ein.
 #
 #   - APT-Quellen: alles über mirror.init7.net, inkl. contrib/non-free
-#   - NVIDIA-Treiber 550 (letzter Debian-Zweig mit Maxwell-Support) + Pinning
+#   - NVIDIA-Treiber aus trixie (550er-Zweig, unterstützt Maxwell); kein Pinning,
+#     Debian stable wechselt nur auf Zweige, die die Hardware weiter unterstützen
 #   - NVENC/CUDA-Bibliotheken für Hardware-Kodierung in gnome-remote-desktop
 #   - GDM mit Wayland auf NVIDIA (Voraussetzung für Remote Login)
 #   - gnome-remote-desktop im System-Modus ("Remote Login" per RDP, headless)
@@ -22,7 +23,6 @@
 set -euo pipefail
 
 MIRROR="http://mirror.init7.net"
-NVIDIA_BRANCH="550"
 LOG=/var/log/z440-setup.log
 SKIP_NVIDIA=0
 DO_REBOOT=0
@@ -154,13 +154,9 @@ Components: main contrib non-free non-free-firmware
 Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
 EOF
 
-# NVIDIA auf dem 550er-Zweig halten: neuere Zweige (590+) unterstützen Maxwell nicht mehr.
-cat > /etc/apt/preferences.d/90-nvidia-pin <<EOF
-# Verwaltet von z440-setup: Quadro K2200 (Maxwell) braucht NVIDIA ${NVIDIA_BRANCH}.
-Package: nvidia-* libnvidia-* libcuda1* libgl1-nvidia-* libegl-nvidia* libgles-nvidia* libglx-nvidia* xserver-xorg-video-nvidia* firmware-nvidia-*
-Pin: version ${NVIDIA_BRANCH}.*
-Pin-Priority: 1001
-EOF
+# Früher gesetztes Pinning entfernen: es würde Sicherheitsupdates bei einem
+# Zweigwechsel in trixie (z. B. 550 -> 580) blockieren. check.sh warnt stattdessen.
+rm -f /etc/apt/preferences.d/90-nvidia-pin
 
 apt-get update
 apt-get -y full-upgrade
@@ -173,7 +169,7 @@ apt-get -y install gnome-remote-desktop
 
 # ---------------------------------------------------------------------------
 if [[ $SKIP_NVIDIA -eq 0 ]]; then
-  step "NVIDIA ${NVIDIA_BRANCH}"
+  step "NVIDIA-Treiber"
   apt-get -y install nvidia-detect
   if ! nvidia-detect 2>/dev/null | grep -Eq '^\s*nvidia-driver\s*$'; then
     nvidia-detect || true
