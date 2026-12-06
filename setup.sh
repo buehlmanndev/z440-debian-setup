@@ -164,7 +164,7 @@ apt-get -y full-upgrade
 # ---------------------------------------------------------------------------
 step "Basispakete"
 apt-get -y install --no-install-recommends \
-  git openssl smartmontools pciutils dconf-cli
+  git curl openssl smartmontools pciutils dconf-cli
 apt-get -y install gnome-remote-desktop
 
 # ---------------------------------------------------------------------------
