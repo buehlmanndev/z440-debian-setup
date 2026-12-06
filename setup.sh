@@ -17,6 +17,7 @@
 #   sudo ./setup.sh --reboot        # am Ende automatisch neu starten
 #
 # RDP-Zugangsdaten nicht-interaktiv:  sudo RDP_USER=... RDP_PASSWORD=... ./setup.sh
+#                    oder per Datei:  sudo RDP_USER=... RDP_PASSWORD_FILE=/root/rdp-pw ./setup.sh
 
 set -euo pipefail
 
@@ -30,7 +31,7 @@ for arg in "$@"; do
   case "$arg" in
     --skip-nvidia) SKIP_NVIDIA=1 ;;
     --reboot)      DO_REBOOT=1 ;;
-    -h|--help)     sed -n '2,20p' "$0"; exit 0 ;;
+    -h|--help)     sed -n '2,22p' "$0"; exit 0 ;;
     *) echo "Unbekannte Option: $arg" >&2; exit 2 ;;
   esac
 done
@@ -90,6 +91,9 @@ fi
 # ---------------------------------------------------------------------------
 step "RDP-Zugangsdaten"
 RDP_USER=${RDP_USER:-${SUDO_USER:-}}
+if [[ -z ${RDP_PASSWORD:-} && -n ${RDP_PASSWORD_FILE:-} ]]; then
+  RDP_PASSWORD=$(head -n1 "$RDP_PASSWORD_FILE")
+fi
 if [[ -z ${RDP_PASSWORD:-} ]]; then
   if [[ -t 0 ]]; then
     read -r -p "RDP-Benutzername [${RDP_USER}]: " in; RDP_USER=${in:-$RDP_USER}
