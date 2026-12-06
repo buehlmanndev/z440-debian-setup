@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Nach setup.sh + Neustart: Arbeitsumgebung für den aufrufenden Benutzer.
-# Google Chrome, Visual Studio Code, Docker + Compose, IntelliJ IDEA, Claude Code, opencode und
+# git (fragt nach Name/E-Mail), GitHub CLI, Google Chrome, Visual Studio Code, Docker + Compose,
+# IntelliJ IDEA, Claude Code, opencode und
 # ein Dock wie bei Ubuntu (links, immer sichtbar, Favoriten + offene Programme).
 # Aufruf: sudo bash apps.sh
 set -euo pipefail
@@ -9,8 +10,17 @@ U=${SUDO_USER:?Bitte als normaler Benutzer mit sudo aufrufen}
 export DEBIAN_FRONTEND=noninteractive
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 
+# Fragen zuerst, danach läuft alles ohne Eingriff (Enter behält den bisherigen Wert)
+gitcfg() { command -v git >/dev/null && sudo -u "$U" -H git config --global "$1" || true; }
+read -r -p "git user.name [$(gitcfg user.name)]: " GIT_NAME
+read -r -p "git user.email [$(gitcfg user.email)]: " GIT_EMAIL
+GIT_NAME=${GIT_NAME:-$(gitcfg user.name)}
+GIT_EMAIL=${GIT_EMAIL:-$(gitcfg user.email)}
+
 apt-get update
 apt-get -y install curl git gnome-shell-extension-dashtodock
+[[ -n $GIT_NAME ]]  && sudo -u "$U" -H git config --global user.name "$GIT_NAME"
+[[ -n $GIT_EMAIL ]] && sudo -u "$U" -H git config --global user.email "$GIT_EMAIL"
 
 # Chrome und VS Code: offizielle .deb, tragen ihre APT-Quelle für Updates selbst ein
 curl -fL -o "$T/chrome.deb" https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
@@ -18,13 +28,17 @@ echo "code code/add-microsoft-repo boolean true" | debconf-set-selections
 curl -fL -o "$T/code.deb" "https://update.code.visualstudio.com/latest/linux-deb-x64/stable"
 apt-get -y install "$T/chrome.deb" "$T/code.deb"
 
-# Docker Engine + Compose aus dem offiziellen Docker-Repo (aktueller als Debian)
+# Docker Engine + Compose und GitHub CLI aus den offiziellen Repos (aktueller als Debian)
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc
 echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian trixie stable" \
   > /etc/apt/sources.list.d/docker.list
+curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg -o /etc/apt/keyrings/githubcli.gpg
+chmod 644 /etc/apt/keyrings/githubcli.gpg
+echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/githubcli.gpg] https://cli.github.com/packages stable main" \
+  > /etc/apt/sources.list.d/github-cli.list
 apt-get update
-apt-get -y install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+apt-get -y install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin gh
 usermod -aG docker "$U"   # docker ohne sudo (Gruppe docker = root-gleichwertig)
 
 # IntelliJ IDEA nach /opt/idea, gehört dem Benutzer, damit die IDE sich selbst aktualisiert
@@ -76,3 +90,4 @@ dconf update
 
 echo "Fertig. Ab- und wieder anmelden (bzw. RDP neu verbinden), dann ist das Dock aktiv."
 echo "Claude: 'claude', opencode: 'opencode', Docker: 'docker compose' (nach neuer Anmeldung ohne sudo)."
+echo "GitHub CLI anmelden: gh auth login"
