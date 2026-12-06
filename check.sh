@@ -32,7 +32,6 @@ if command -v nvidia-detect >/dev/null; then
     && ok "nvidia-detect empfiehlt nvidia-driver" \
     || bad "nvidia-detect empfiehlt ein anderes Paket: $(nvidia-detect 2>/dev/null | grep -E '^\s+nvidia' | xargs)"
 fi
-[[ -e /etc/apt/preferences.d/90-nvidia-pin ]] && bad "Altes NVIDIA-Pinning noch vorhanden (setup.sh erneut ausführen)"
 
 echo "== GDM / Wayland"
 systemctl is-active -q gdm && ok "gdm läuft" || bad "gdm läuft nicht"

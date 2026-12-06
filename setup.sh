@@ -22,7 +22,6 @@
 
 set -euo pipefail
 
-MIRROR="http://mirror.init7.net"
 LOG=/var/log/z440-setup.log
 SKIP_NVIDIA=0
 DO_REBOOT=0
@@ -134,58 +133,9 @@ command -v dconf >/dev/null && dconf update || warn "dconf fehlt, Benutzer-Defau
 
 # ---------------------------------------------------------------------------
 step "APT-Quellen: contrib und non-free ergänzen"
-# Vorhandene Einträge (vom Installer, z. B. mirror.init7.net) bleiben unverändert,
-# es werden nur fehlende Komponenten an aktive Debian-Zeilen angehängt.
-add_components() {
-  local f=$1
-  backup "$f"
-  awk '
-    function add(line,   c, n, i, comps) {
-      n = split("main contrib non-free non-free-firmware", comps, " ")
-      for (i = 1; i <= n; i++) {
-        c = comps[i]
-        if (line !~ ("(^|[[:space:]])" c "([[:space:]]|$)")) line = line " " c
-      }
-      return line
-    }
-    /^[[:space:]]*deb(-src)?[[:space:]]/ && / main([[:space:]]|$)/ { print add($0); next }
-    /^Components:/ && / main([[:space:]]|$)/                       { print add($0); next }
-    { print }
-  ' "$f" > "$f.z440.tmp"
-  cat "$f.z440.tmp" > "$f"
-  rm -f "$f.z440.tmp"
-}
-shopt -s nullglob
-for f in /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do
-  [[ -s $f ]] && add_components "$f"
-done
-shopt -u nullglob
-
-# Nur falls gar keine trixie-Quelle aktiv ist (z. B. Installation ohne Netz-Spiegel):
-# init7 als Standard eintragen.
-if ! grep -qsE '^[[:space:]]*(deb[[:space:]].*[[:space:]]trixie([[:space:]]|$)|Suites:.*(^|[[:space:]])trixie([[:space:]]|$))' \
-     /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; then
-  warn "Keine trixie-Quelle gefunden, trage ${MIRROR} ein."
-  cat > /etc/apt/sources.list.d/debian.sources <<EOF
-# Angelegt von z440-setup
-Types: deb
-URIs: ${MIRROR}/debian/
-Suites: trixie trixie-updates
-Components: main contrib non-free non-free-firmware
-Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
-
-Types: deb
-URIs: http://security.debian.org/debian-security/
-Suites: trixie-security
-Components: main contrib non-free non-free-firmware
-Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
-EOF
-fi
-grep -hsE '^[[:space:]]*deb|^(URIs|Suites|Components):' /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources || true
-
-# Früher gesetztes Pinning entfernen: es würde Sicherheitsupdates bei einem
-# Zweigwechsel in trixie (z. B. 550 -> 580) blockieren. check.sh warnt stattdessen.
-rm -f /etc/apt/preferences.d/90-nvidia-pin
+# Netinst trägt den Spiegel (init7) in sources.list ein, es fehlen nur contrib/non-free.
+backup /etc/apt/sources.list
+sed -i -E '/^deb/ { / contrib( |$)/! s/$/ contrib/; / non-free( |$)/! s/$/ non-free/ }' /etc/apt/sources.list
 
 apt-get update
 apt-get -y full-upgrade
